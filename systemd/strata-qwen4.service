@@ -1,0 +1,17 @@
+[Unit]
+Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/strata/terminal/current
+Environment=STRATA_HIP_VMM=0
+Environment=STRATA_ENGINE_NICE=0
+Environment=STRATA_HC_Q8=0
+Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100200.txt
+ExecStart=%h/.local/bin/strata serve --config %h/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json --port 8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
