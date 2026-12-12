@@ -1,5 +1,5 @@
 {
- "exe": "component:strata-q4-lite",
+ "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-pr9016",
  "args": [
   "--pack",
   "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs",
@@ -47,7 +47,9 @@
  "model_name": "qwen4-35b-a3b-gsq-rco-iq3_xxs",
  "arch": "qwen4exp_q4_lite",
  "log": "$HOME/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.log",
- "lib_dirs": [],
+ "lib_dirs": [
+  "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900"
+ ],
  "port": 8080,
  "drafting": "manual",
  "effort": "high",

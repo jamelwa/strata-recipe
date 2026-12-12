@@ -1,5 +1,5 @@
 [Unit]
-Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4)
+Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, PR #9016)
 After=network-online.target
 
 [Service]
@@ -9,6 +9,16 @@ Environment=STRATA_HIP_VMM=0
 Environment=STRATA_ENGINE_NICE=0
 Environment=STRATA_HC_Q8=0
 Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100200.txt
+Environment=STRATA_GDN_AB_MULTI_EXACT=1
+Environment=STRATA_DF2_COUPLED=1
+Environment=STRATA_CONV_REWRITTEN_TAIL=1
+Environment=STRATA_ARENA_THP_SLACK=1
+Environment=STRATA_TOPK_REG_MIN_BLOCKS_FAST=1
+Environment=STRATA_Q8_INPLACE=1
+Environment=STRATA_Q4_OPT=1
+Environment=STRATA_PF_BK64_SMALL_TILES=1
+Environment=STRATA_PF_HCDOWN_64=1
+Environment=STRATA_SELECT_F16=1
 ExecStart=%h/.local/bin/strata serve --config %h/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json --port 8080
 Restart=on-failure
 RestartSec=5
