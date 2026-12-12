@@ -1,5 +1,5 @@
 [Unit]
-Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, PR #9016)
+Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, strata-opt)
 After=network-online.target
 
 [Service]
@@ -8,17 +8,25 @@ WorkingDirectory=%h/.local/share/strata/terminal/current
 Environment=STRATA_HIP_VMM=0
 Environment=STRATA_ENGINE_NICE=0
 Environment=STRATA_HC_Q8=0
-Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100200.txt
+Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100200-v2.txt
 Environment=STRATA_GDN_AB_MULTI_EXACT=1
 Environment=STRATA_DF2_COUPLED=1
 Environment=STRATA_CONV_REWRITTEN_TAIL=1
-Environment=STRATA_ARENA_THP_SLACK=1
+Environment=STRATA_ARENA_THP_SLACK=0
 Environment=STRATA_TOPK_REG_MIN_BLOCKS_FAST=1
 Environment=STRATA_Q8_INPLACE=1
 Environment=STRATA_Q4_OPT=1
 Environment=STRATA_PF_BK64_SMALL_TILES=1
 Environment=STRATA_PF_HCDOWN_64=1
 Environment=STRATA_SELECT_F16=1
+Environment=STRATA_GDN_CHUNKED=1
+Environment=STRATA_SESSION_READ=async
+Environment=STRATA_SESSION_TOKENIZER_DIR=%h/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs/tokenizer
+Environment=STRATA_SESSION_TEMPLATE=%h/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs/tokenizer/chat_template.jinja
+Environment=STRATA_SESSION_VISION_MODEL=%h/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-SC117-abliterated-IQ3_XXS.gguf
+Environment=STRATA_SESSION_VISION_MMPROJ=%h/.local/share/strata/Strata-data/models/qwen4-35b-a3b/mmproj-BF16.gguf
+Environment=STRATA_SPILL_STREAM=1
+Environment=STRATA_CKPT_POOL_READY=6
 ExecStart=%h/.local/bin/strata serve --config %h/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json --port 8080
 Restart=on-failure
 RestartSec=5

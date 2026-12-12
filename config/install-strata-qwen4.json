@@ -1,5 +1,5 @@
 {
- "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-pr9016",
+ "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-opt",
  "args": [
   "--pack",
   "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs",
@@ -14,7 +14,7 @@
   "--expert-cache",
   "auto",
   "--prefill",
-  "8192",
+  "16384",
   "--vram-reserve-mib",
   "1536",
   "--kv",
@@ -24,9 +24,10 @@
   "--kv-resident",
   "32768",
   "--conversation-cache-mib",
-  "6144",
+  "2048",
   "--conversation-cache-min-free-mib",
-  "1536",
+  "4096",
+  "--conversation-spill-persist",
   "--draft",
   "dflash2",
   "--draft-model",
@@ -56,6 +57,7 @@
  "thinking": "on",
  "ui_thinking_written": "on",
  "backend": "hip",
+ "qwen4_mtp_spec": 3,
  "gpu": 0,
  "gpus_asked": true,
  "shape_title": "Qwen Qwen4-35B-A3B",
@@ -77,6 +79,6 @@
   "model": "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-SC117-abliterated-IQ3_XXS.gguf",
   "gpu": false,
   "max_tokens": 1024,
-  "threads": 8
+  "threads": 16
  }
 }
