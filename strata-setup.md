@@ -1,36 +1,44 @@
 # Strata local inference setup (RX 7800 XT 16 GB · `gfx1101`)
 
-Verified `2026-12-12` optimized setup on Arch Linux (`RX 7800 XT 16 GB`, `Ryzen 7 7800X3D`, `30 GiB` usable RAM).
+Verified `2026-12-13` optimized setup on Arch Linux (`RX 7800 XT 16 GB`, `Ryzen 7 7800X3D`, `30 GiB` usable RAM).
 
 ## Stack & Model
-- **Engine (`strata-opt`):** `strata serve` (`0.1.77` control plane) on a side-by-side `gfx1101` build of **Strata PR `#9016`** (`rocktboy1982/pancake-strata` `upstream-pr-1` @ `5d5388e`) with upstream PRs **`#8693`** (PLE `gather_batch` prefetch reuse + DFlash2 `draft_conf`-sized PLE prefetch), **`#8738`** (`i8_d_type` expanded to `{16,17,18,21,22,23}` so `SC117` Layer 1 `IQ1_M` moves from FP16 onto `native_expert_i8`), and **`#8512`** (`io_uring` + `O_DIRECT` async conversation restore `STRATA_SESSION_READ=async`, `quiet_spill`, and SHA-256 deployment manifest hashing), compiled with TheRock `7.10.0a20251120` + `-DSTRATA_GEOMETRY=q4_lite -DSTRATA_KV_FP8_BUILD=AUTO` (`liburing` + `openssl`), linking cleanly against stock `0.1.76` runtime `.so` libraries on port **8080**.
+- **Engine (`strata-opt-lora`):** `strata serve` (`0.1.77` control plane) on a side-by-side `gfx1101` build of **Strata PR `#9016`** (`rocktboy1982/pancake-strata` `upstream-pr-1` @ `5d5388e`) with upstream PRs **`#8693`** (PLE `gather_batch` prefetch reuse + DFlash2 `draft_conf`-sized PLE prefetch), **`#8738`** (`i8_d_type` expanded to `{16,17,18,21,22,23}` so `SC117` Layer 1 `IQ1_M` moves from FP16 onto `native_expert_i8`), **`#8512`** (`io_uring` + `O_DIRECT` async conversation restore `STRATA_SESSION_READ=async`, `quiet_spill`, and SHA-256 deployment manifest hashing), and **`#9065`** (`--lora` / `--lora-scaled`, `stdray/Strata` `lora/pr`), compiled with TheRock `7.10.0a20251120` + `-DSTRATA_GEOMETRY=q4_lite -DSTRATA_KV_FP8_BUILD=AUTO` (`liburing` + `openssl`), linking cleanly against stock `0.1.76` runtime `.so` libraries on port **8080**. Pure no-LoRA `strata-opt` remains alongside for one-line rollback.
 - **Model:** `SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF` (`IQ3_XXS`, `~99.6%` BF16 equivalent, `15.54 GB` trunk + `11.52 GB` `PLE-Q4`, zero runtime `cvec` decode penalty).
+- **Pi Coding LoRA (`--lora`):** [`harness-hub/Qwen4-35B-A3B-pi-adapted`](https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted) (`adapter_model.safetensors` SHA-256 `5b38266dc1b4b96a1b7cfc1207590eb0d5e97d54499dedd7b63a7b0e264bdb38`), converted with `tools/peft_lora_to_gguf.py` into `qwen4-35b-a3b-pi-adapted-lora.gguf` (`40` QSA `q/k/v/o` projections across `10` full-attention layers, `r=32`, `alpha=64`, `26.3 MiB` VRAM, SHA-256 `1a4a3f3d2b1f02ace5db14799d82781a4c7e5df884bdade9a7587b6925cae6a8`). *(Avoid LoRAs targeting `linear_attn` or `shared_expert` — PR `#9065` refuses partial adapters.)*
 - **Drafter:** `OceanZ/Qwen4-35B-A3B-DFlash2` (`rev bea6682`, `model.safetensors` SHA-256 `6e9dabea1616ab79cf83247374582824651f59f4979ecfc52c9a0d25ad035790`, warm-started from `incoai@c5a9152` on 92.3M agentic/coding trace tokens), packed with `tools/dflash2_pack.py --q4_0 --q4_0-selector` to `222,655,488` bytes (`SHA-256: c5b2edee5c5216e3f5c272adf6b0514cdb45e523e1154eafb2b9bc83dc745993`).
   - Uses `"drafting": "manual"` to bypass Strata's AMD UI gate on the GGUF engine (`strata`).
   - Flags: `--draft dflash2 --draft-tap block-input --draft-fallback none --spec 6 --draft-conf 0.35` (skips loading the `498 MB` MTP layer, freeing `~380 MiB` VRAM for the expert cache).
 - **Vision:** CPU sidecar (`strata-vision` + `mmproj-BF16.gguf`, `gpu: false`, `max_tokens: 1024`, `threads: 16`) — `0 MiB` VRAM, `6.71 s` (`1920x1080`) / `6.76 s` (`2560x1440`) / `0.54 s` cached repeat, zero text speed regression.
 - **Unloaded:** `…-compact` (`--loop-passes 2`, drafting off) stays unloaded and must not be advertised in client `models.json`.
 
-## Building `strata-opt` for `gfx1101` (no `sudo`)
-Prerequisites: `liburing` and `openssl` headers/libs installed on the host (Arch: `pacman -S liburing openssl`), plus `strata-qwen4` stopped before building or running `tune_gfx1101.py` (`T=16384` tuning allocates ~2.34 GiB VRAM).
+## Building `strata-opt-lora` for `gfx1101` (no `sudo`)
+Prerequisites: `liburing` and `openssl` headers/libs installed on the host (Arch: `pacman -S liburing openssl`), plus `strata-qwen4` stopped before building or running `tune_gfx1101.py` (`T=16384` tuning allocates ~2.34 GiB VRAM). *Note: ensure `/tmp` has `>= 12 GiB` free or place the venv on NVMe (`~/.cache/rocm-venv`) since `rocm-sdk` expands `~2.2 GiB` of devel archives.*
 
 ```sh
-python3 -m venv /tmp/rocm-venv
-/tmp/rocm-venv/bin/pip install --index-url https://rocm.nightlies.amd.com/v2/gfx110X-dgpu/ "rocm[libraries,devel]==7.10.0a20251120"
+python3 -m venv ~/.cache/rocm-venv
+~/.cache/rocm-venv/bin/pip install --index-url https://rocm.nightlies.amd.com/v2/gfx110X-dgpu/ "rocm[libraries,devel]==7.10.0a20251120"
 git clone --depth 1 --branch upstream-pr-1 https://github.com/rocktboy1982/pancake-strata.git /tmp/strata-opt-src
 cd /tmp/strata-opt-src
-# Apply/cherry-pick upstream PRs #8693 (engine subset), #8738 (i8_d_type), and #8512 (io_uring async restore + deployment manifest)
-ROOT=$(/tmp/rocm-venv/bin/rocm-sdk path --root)
-SP=$(dirname "$ROOT")
-cmake -S /tmp/strata-opt-src/engine -B /tmp/strata-opt-src/build -G Ninja \
+# Apply/cherry-pick upstream PRs #8693 (engine subset), #8738 (i8_d_type), #8512 (io_uring async restore + manifest), and #9065 (--lora, stdray/Strata lora/pr)
+# Note on GCC 16 libstdc++ + Clang 22: outline JsonValue::JsonValue/~JsonValue/copy/move/get/dump in engine/src/program/grammar/json_value.hpp
+ROOT=$(~/.cache/rocm-venv/bin/rocm-sdk path --root)
+BITCODE="$ROOT/lib/llvm/amdgcn/bitcode"
+CLANGXX="$ROOT/lib/llvm/bin/clang++"
+ROCM_PATH="$ROOT" HIP_PATH="$ROOT" HIP_PLATFORM=amd cmake -S /tmp/strata-opt-src/engine -B /tmp/strata-opt-src/build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DSTRATA_GEOMETRY=q4_lite -DSTRATA_KV_FP8_BUILD=AUTO \
   -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF -DSTRATA_BUILD_TESTS=OFF -DSTRATA_Q6K_EXPERTS=ON \
-  -DCMAKE_HIP_ARCHITECTURES=gfx1101 \
-  -DCMAKE_HIP_COMPILER="$ROOT/lib/llvm/bin/clang++" -DCMAKE_HIP_COMPILER_ROCM_ROOT="$ROOT" \
-  -DCMAKE_PREFIX_PATH="$ROOT;$SP/_rocm_sdk_libraries_gfx110X_dgpu;$SP/_rocm_sdk_core" \
-  -DCMAKE_HIP_FLAGS="-isystem $ROOT/include --rocm-path=$ROOT --rocm-device-lib-path=$ROOT/lib/llvm/amdgcn/bitcode"
-cmake --build /tmp/strata-opt-src/build --target strata -j 12
-cp /tmp/strata-opt-src/build/strata ~/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-opt
+  -DCMAKE_HIP_ARCHITECTURES=gfx1101 -DROCM_PATH="$ROOT" -DHIP_PATH="$ROOT" -DHIP_PLATFORM=amd -DCMAKE_HIP_PLATFORM=amd \
+  -DCMAKE_PREFIX_PATH="$ROOT;$ROOT/lib/cmake" \
+  -DCMAKE_CXX_COMPILER="$CLANGXX" -DCMAKE_HIP_COMPILER="$CLANGXX" -DCMAKE_HIP_COMPILER_ROCM_ROOT="$ROOT" \
+  -DCMAKE_HIP_FLAGS="-isystem $ROOT/include --rocm-path=$ROOT --rocm-device-lib-path=$BITCODE" \
+  -DCMAKE_CXX_FLAGS="-isystem $ROOT/include"
+cmake --build /tmp/strata-opt-src/build --target strata -j 6
+cp /tmp/strata-opt-src/build/strata ~/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-opt-lora
+
+# Convert PEFT LoRA adapter (requires only safetensors / stdlib as used by tools/peft_lora_to_gguf.py)
+python3 /tmp/strata-opt-src/tools/peft_lora_to_gguf.py /path/to/Qwen4-35B-A3B-pi-adapted \
+  ~/.local/share/strata/Strata-data/models/qwen4-35b-a3b/qwen4-35b-a3b-pi-adapted-lora.gguf
 ```
 
 ## Critical Runtime & OS Tuning
@@ -59,6 +67,19 @@ cp /tmp/strata-opt-src/build/strata ~/.local/share/strata/components/shapes/q4_l
 | **Sampled 20K chat (`t=0.6`) / 102K decode** | `120.9` / `126.6 tok/s` (`incoai`) | **`126.5` / `127.7 tok/s`** | `+4.6%` sampled 20K, `0` loops |
 | **CPU `strata-vision` (`2560x1440`)** | `~8.02 s` (`threads: 8`) | **`6.76 s` (`threads: 16`, `0.54 s` cached)** | `0 MiB` VRAM, `-15.7%` latency |
 | **VRAM headroom (`16 GB` card)** | `1,585–1,611 MiB` free | **`1,587–1,648 MiB` free** | `>= 1,536 MiB` reserve respected |
+
+## Verified LoRA A/B (`2026-12-13` `strata-opt-lora` + `pi-adapted` vs Pure `strata-opt`)
+
+| Benchmark (`RX 7800 XT`, `OceanZ@bea6682`, `262K` ctx) | Pure `strata-opt` (No LoRA) | `strata-opt-lora` + `pi-adapted` | Notes |
+|---|---:|---:|---|
+| **12-task coding gauntlet** (`temp=0.0`, `4K` cap) | `9/12` (`114.8 s`) | **`10/12` (`108.6 s`)** | `+1` solve (`05_bugfix_sliding_window`), **`-5.9%` output tokens** on shared passes |
+| **Real Pi multi-tool task** (`effort=high`, `20–25K` ctx) | `6/6` pytest | **`6/6` pytest (`23.96 s`)** | `118–182 tok/s` across 8 turns / 8 tool calls |
+| **Verify graph widths `1–8`** | `14–29 ms` | **`13–29 ms`** | **`0 ms`** decode kernel overhead |
+| **Cold 41.5K prefill** (`41,474` tok) | `4,432 cli / 4,452 eng tok/s` | `4,301 cli / 4,316 eng tok/s` | `-3.0%` (`+0.28 s` tiled QSA LoRA GEMM) |
+| **Warm 41.5K / Cold 41.5K decode** | `119.0` / `124.6 tok/s` | **`135.3`** / `122.5 tok/s` | `+13.7%` warm / `-1.7%` cold |
+| **Async token-bucket / Agent / LRU (`512` tok)** | `111.1` / `141.2` / `150.6` | `113.8` / `132.7` / `123.9` | Phrasing shift slightly varies DFlash2 acceptance |
+| **Restart SSD adoption (`io_uring`)** | Verified | **Verified (`6` convs, `2,008 MiB`)** | Separate `lora` fingerprint key (`fp-697d8d29...`) |
+| **Idle / Steady free VRAM** | `1,559–1,648 MiB` | **`1,524–1,629 MiB`** | LoRA adapter takes `26.3 MiB` VRAM |
 
 ## Pi Client & M2 Mac Sync
 

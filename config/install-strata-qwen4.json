@@ -1,5 +1,5 @@
 {
- "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-opt",
+ "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.76-linux-x86_64-hip-rx7900/strata-opt-lora",
  "args": [
   "--pack",
   "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs",
@@ -41,7 +41,9 @@
   "--spec",
   "6",
   "--draft-conf",
-  "0.35"
+  "0.35",
+  "--lora",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/qwen4-35b-a3b-pi-adapted-lora.gguf"
  ],
  "cwd": "$HOME/.local/share/strata/components/control/0.1.77",
  "tokenizer": "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-sc117-abliterated-iq3_xxs/tokenizer",
