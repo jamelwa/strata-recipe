@@ -31,7 +31,7 @@
   "--draft",
   "dflash2",
   "--draft-model",
-  "$HOME/.local/share/strata/Strata-data/dflash2/qwen4-35b-a3b-dflash2-incoai.q4_0-selq4.pack",
+  "$HOME/.local/share/strata/Strata-data/dflash2/qwen4-35b-a3b-dflash2-oceanz.q4_0-selq4.pack",
   "--draft-tap",
   "block-input",
   "--draft-fallback",

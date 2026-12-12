@@ -5,7 +5,7 @@ Verified `2026-12-12` optimized setup on Arch Linux (`RX 7800 XT 16 GB`, `Ryzen 
 ## Stack & Model
 - **Engine (`strata-opt`):** `strata serve` (`0.1.77` control plane) on a side-by-side `gfx1101` build of **Strata PR `#9016`** (`rocktboy1982/pancake-strata` `upstream-pr-1` @ `5d5388e`) with upstream PRs **`#8693`** (PLE `gather_batch` prefetch reuse + DFlash2 `draft_conf`-sized PLE prefetch), **`#8738`** (`i8_d_type` expanded to `{16,17,18,21,22,23}` so `SC117` Layer 1 `IQ1_M` moves from FP16 onto `native_expert_i8`), and **`#8512`** (`io_uring` + `O_DIRECT` async conversation restore `STRATA_SESSION_READ=async`, `quiet_spill`, and SHA-256 deployment manifest hashing), compiled with TheRock `7.10.0a20251120` + `-DSTRATA_GEOMETRY=q4_lite -DSTRATA_KV_FP8_BUILD=AUTO` (`liburing` + `openssl`), linking cleanly against stock `0.1.76` runtime `.so` libraries on port **8080**.
 - **Model:** `SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF` (`IQ3_XXS`, `~99.6%` BF16 equivalent, `15.54 GB` trunk + `11.52 GB` `PLE-Q4`, zero runtime `cvec` decode penalty).
-- **Drafter:** `incoai/Qwen4-35B-A3B-DFlash2` (`rev c5a9152`), packed with `tools/dflash2_pack.py --q4_0 --q4_0-selector` to `222,655,488` bytes (`SHA-256: 6c783393d76cbcc15551bfb374c65b814a49d41d181b92d41723b3016cc2d980`).
+- **Drafter:** `OceanZ/Qwen4-35B-A3B-DFlash2` (`rev bea6682`, `model.safetensors` SHA-256 `6e9dabea1616ab79cf83247374582824651f59f4979ecfc52c9a0d25ad035790`, warm-started from `incoai@c5a9152` on 92.3M agentic/coding trace tokens), packed with `tools/dflash2_pack.py --q4_0 --q4_0-selector` to `222,655,488` bytes (`SHA-256: c5b2edee5c5216e3f5c272adf6b0514cdb45e523e1154eafb2b9bc83dc745993`).
   - Uses `"drafting": "manual"` to bypass Strata's AMD UI gate on the GGUF engine (`strata`).
   - Flags: `--draft dflash2 --draft-tap block-input --draft-fallback none --spec 6 --draft-conf 0.35` (skips loading the `498 MB` MTP layer, freeing `~380 MiB` VRAM for the expert cache).
 - **Vision:** CPU sidecar (`strata-vision` + `mmproj-BF16.gguf`, `gpu: false`, `max_tokens: 1024`, `threads: 16`) — `0 MiB` VRAM, `6.71 s` (`1920x1080`) / `6.76 s` (`2560x1440`) / `0.54 s` cached repeat, zero text speed regression.
@@ -53,10 +53,12 @@ cp /tmp/strata-opt-src/build/strata ~/.local/share/strata/components/shapes/q4_l
 | **Cold 20K prompt (`20,042` tok)** | `4.88–5.16 s` (`3,882–4,103 tok/s`) | **`4.56–4.70 s` (`4,267–4,392 tok/s`)** | `0.04 s` warm TTFT (`4,416` engine tok/s) |
 | **Cold 102K prompt (`101,983` tok)** | `25.18 s` (`4,060.7 tok/s`) | **`23.89–24.15 s` (`4,223–4,269 tok/s`)** | `4,279` engine tok/s, `~99.5%` expert hit |
 | **Restart SSD restore (20K / 102K)** | Cold re-prefill (`4.88 s` / `25.18 s`) | **`0.21–0.24 s` / `0.62–0.63 s`** | `io_uring` `O_DIRECT` (`99.98%+` reused) |
-| **Python LRU cache (`512` tok)** | `206.4 tok/s` | **`216.2–225.8 tok/s`** | `216.2` (`default`), `225.8` (`neutral`) |
-| **Async token-bucket (`512` tok)** | `131.3 tok/s` | **`136.2–165.1 tok/s`** | `136.2` (`default`), `165.1` (`neutral`) |
+| **Python LRU cache (`512` tok)** | `206.4 tok/s` | **`226.5 tok/s`** | `OceanZ@bea6682` (`85.2%` acc, `+6.8%` vs `incoai`) |
+| **Coding-Agent JSON/diff (`512` tok)** | `124.8 tok/s` (`incoai`) | **`137.8 tok/s`** | `OceanZ@bea6682` (`59.4%` acc, `+10.4%` vs `incoai`) |
+| **Async token-bucket (`512` tok)** | `131.3 tok/s` | **`132.1–165.1 tok/s`** | `62.4%` acc (`OceanZ`) |
+| **Sampled 20K chat (`t=0.6`) / 102K decode** | `120.9` / `126.6 tok/s` (`incoai`) | **`126.5` / `127.7 tok/s`** | `+4.6%` sampled 20K, `0` loops |
 | **CPU `strata-vision` (`2560x1440`)** | `~8.02 s` (`threads: 8`) | **`6.76 s` (`threads: 16`, `0.54 s` cached)** | `0 MiB` VRAM, `-15.7%` latency |
-| **VRAM headroom (`16 GB` card)** | `1,585–1,611 MiB` free | **`1,587–1,631 MiB` free** | `>= 1,536 MiB` reserve respected |
+| **VRAM headroom (`16 GB` card)** | `1,585–1,611 MiB` free | **`1,587–1,648 MiB` free** | `>= 1,536 MiB` reserve respected |
 
 ## Pi Client & M2 Mac Sync
 
