@@ -1,5 +1,5 @@
 [Unit]
-Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, strata-opt)
+Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, strata-opt-lora)
 After=network-online.target
 
 [Service]
@@ -13,6 +13,7 @@ Environment=STRATA_GDN_AB_MULTI_EXACT=1
 Environment=STRATA_DF2_COUPLED=1
 Environment=STRATA_CONV_REWRITTEN_TAIL=1
 Environment=STRATA_ARENA_THP_SLACK=0
+Environment=STRATA_NO_ARENA_THP=1
 Environment=STRATA_TOPK_REG_MIN_BLOCKS_FAST=1
 Environment=STRATA_Q8_INPLACE=1
 Environment=STRATA_Q4_OPT=1
