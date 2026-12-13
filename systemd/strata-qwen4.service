@@ -18,7 +18,6 @@ Environment=STRATA_TOPK_REG_MIN_BLOCKS_FAST=1
 Environment=STRATA_Q8_INPLACE=1
 Environment=STRATA_Q4_OPT=1
 Environment=STRATA_PF_BK64_SMALL_TILES=1
-Environment=STRATA_PF_HCDOWN_64=1
 Environment=STRATA_SELECT_F16=1
 Environment=STRATA_GDN_CHUNKED=1
 Environment=STRATA_SESSION_READ=async
@@ -28,7 +27,7 @@ Environment=STRATA_SESSION_VISION_MODEL=%h/.local/share/strata/Strata-data/model
 Environment=STRATA_SESSION_VISION_MMPROJ=%h/.local/share/strata/Strata-data/models/qwen4-35b-a3b/mmproj-BF16.gguf
 Environment=STRATA_SPILL_STREAM=1
 Environment=STRATA_CKPT_POOL_READY=6
-Environment=STRATA_HIPBLASLT_DESC_CACHE=1
+Environment=STRATA_HIPBLASLT_DESC_CACHE=1024
 Environment=STRATA_FUSE_HITS=1
 Environment=STRATA_COMBINE_CPU=1
 Environment=STRATA_WAIT_FUSE=1
@@ -40,6 +39,9 @@ Restart=on-failure
 RestartSec=5
 
 Environment=ROCR_VISIBLE_DEVICES=0
+Environment=STRATA_KV_HOST_DMA=1
+Environment=STRATA_KV_PREFETCH=1
+LimitMEMLOCK=infinity
 ExecStartPost=-/bin/sh -c 'for i in $(seq 1 90); do curl -sf http://127.0.0.1:8080/v1/models 2>/dev/null | grep -q "\"loaded\"" && break; sleep 1; done; curl -sf -m 30 -H "Content-Type: application/json" -d "{\"model\":\"qwen4-35b-a3b-gsq-rco-iq3_xxs\",\"messages\":[{\"role\":\"user\",\"content\":\"ok\"}],\"max_tokens\":1,\"temperature\":0}" http://127.0.0.1:8080/v1/chat/completions >/dev/null || true'
 
 [Install]
