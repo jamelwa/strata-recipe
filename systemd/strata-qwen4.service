@@ -1,5 +1,5 @@
 [Unit]
-Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, strata-opt-lora)
+Description=Strata Qwen4-35B-A3B GSQ-RCO-IQ3_XXS (99.6% BF16, 262k, PLE-Q4, strata-opt-lora-v2)
 After=network-online.target
 
 [Service]
@@ -28,6 +28,13 @@ Environment=STRATA_SESSION_VISION_MODEL=%h/.local/share/strata/Strata-data/model
 Environment=STRATA_SESSION_VISION_MMPROJ=%h/.local/share/strata/Strata-data/models/qwen4-35b-a3b/mmproj-BF16.gguf
 Environment=STRATA_SPILL_STREAM=1
 Environment=STRATA_CKPT_POOL_READY=6
+Environment=STRATA_HIPBLASLT_DESC_CACHE=1
+Environment=STRATA_FUSE_HITS=1
+Environment=STRATA_COMBINE_CPU=1
+Environment=STRATA_WAIT_FUSE=1
+Environment=STRATA_ADAPT_OVERLAP=1
+Environment=STRATA_FUSE_DENSE_MMVQ=1
+Environment=STRATA_SELECT_LONG=1
 ExecStart=%h/.local/bin/strata serve --config %h/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json --port 8080
 Restart=on-failure
 RestartSec=5
