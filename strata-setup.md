@@ -16,8 +16,8 @@ Verified `2026-12-13` optimized setup on Arch Linux (`RX 7800 XT 16 GB`, `Ryzen 
 Prerequisites: `liburing` and `openssl` headers/libs installed on the host (Arch: `pacman -S liburing openssl`), plus `strata-qwen4` stopped before building or running `tune_gfx1101.py` (`T=16384` tuning allocates ~2.34 GiB VRAM). *Note: ensure `/tmp` has `>= 12 GiB` free or place both venv and build dir on NVMe (`~/.cache/rocm-venv`, `~/.cache/strata-build-v2`) since `rocm-sdk` expands `~2.2 GiB` of devel archives.*
 
 ```sh
-python3 -m venv ~/.cache/rocm-venv
-~/.cache/rocm-venv/bin/pip install --index-url https://rocm.nightlies.amd.com/v2/gfx110X-dgpu/ "rocm[libraries,devel]==7.10.0a20251120"
+python3 -m venv ~/.cache/rocm714-venv
+~/.cache/rocm714-venv/bin/pip install --index-url https://rocm.nightlies.amd.com/v2/gfx110X-all/ "rocm[libraries,devel]==7.14.0a20260612"
 git clone --depth 1 --branch strata-opt-lora-v2 https://github.com/jamelwa/Strata.git /tmp/strata-opt-src
 cd /tmp/strata-opt-src
 # Branch strata-opt-lora-v2 (@ 7fa1973) already includes pancake-strata@5d5388e + PRs #8693, #8738,

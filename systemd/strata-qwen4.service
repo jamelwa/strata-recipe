@@ -8,7 +8,7 @@ WorkingDirectory=%h/.local/share/strata/terminal/current
 Environment=STRATA_HIP_VMM=0
 Environment=STRATA_ENGINE_NICE=0
 Environment=STRATA_HC_Q8=0
-Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100200-v2.txt
+Environment=STRATA_HIPBLASLT_TUNING=%h/.local/share/strata/install/gfx1101-hipblaslt-100400.txt
 Environment=STRATA_GDN_AB_MULTI_EXACT=1
 Environment=STRATA_DF2_COUPLED=1
 Environment=STRATA_CONV_REWRITTEN_TAIL=1
@@ -38,6 +38,9 @@ Environment=STRATA_SELECT_LONG=1
 ExecStart=%h/.local/bin/strata serve --config %h/.local/share/strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json --port 8080
 Restart=on-failure
 RestartSec=5
+
+Environment=ROCR_VISIBLE_DEVICES=0
+ExecStartPost=-/bin/sh -c 'for i in $(seq 1 90); do curl -sf http://127.0.0.1:8080/v1/models 2>/dev/null | grep -q "\"loaded\"" && break; sleep 1; done; curl -sf -m 30 -H "Content-Type: application/json" -d "{\"model\":\"qwen4-35b-a3b-gsq-rco-iq3_xxs\",\"messages\":[{\"role\":\"user\",\"content\":\"ok\"}],\"max_tokens\":1,\"temperature\":0}" http://127.0.0.1:8080/v1/chat/completions >/dev/null || true'
 
 [Install]
 WantedBy=default.target
