@@ -18,11 +18,11 @@ Prerequisites: `liburing` and `openssl` headers/libs installed on the host (Arch
 ```sh
 python3 -m venv ~/.cache/rocm-venv
 ~/.cache/rocm-venv/bin/pip install --index-url https://rocm.nightlies.amd.com/v2/gfx110X-dgpu/ "rocm[libraries,devel]==7.10.0a20251120"
-git clone --depth 1 --branch upstream-pr-1 https://github.com/rocktboy1982/pancake-strata.git /tmp/strata-opt-src
+git clone --depth 1 --branch strata-opt-lora-v2 https://github.com/jamelwa/Strata.git /tmp/strata-opt-src
 cd /tmp/strata-opt-src
-# Apply/cherry-pick upstream PRs #8693, #8738, #8512, #9065 (stdray/Strata lora/pr), #9012, #9539,
-# plus staged SSD restore/STRATA_NO_ARENA_THP and dflash2.cpp kv_f16/eff_draft fixes.
-# Note on GCC 16 libstdc++ + Clang 22: outline JsonValue::JsonValue/~JsonValue/copy/move/get/dump in engine/src/program/grammar/json_value.hpp
+# Branch strata-opt-lora-v2 (@ 7fa1973) already includes pancake-strata@5d5388e + PRs #8693, #8738,
+# #8512, #9065, #9012, #9539, staged SSD restore/STRATA_NO_ARENA_THP, dflash2.cpp fixes,
+# ldx-aware HipLtCallKey (8df1565), and Phase 5A hipBLAS FP16 LoRA prefill + float4/fused K+V decode (7fa1973).
 ROOT=$(~/.cache/rocm-venv/bin/rocm-sdk path --root)
 BITCODE="$ROOT/lib/llvm/amdgcn/bitcode"
 CLANGXX="$ROOT/lib/llvm/bin/clang++"
